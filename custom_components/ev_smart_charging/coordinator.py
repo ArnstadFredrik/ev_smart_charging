@@ -219,6 +219,7 @@ class EVSmartChargingCoordinator:
         )
 
         self.auto_charging_state = STATE_OFF
+        self.manual_mode = False
         self.low_price_charging_state = STATE_OFF
         self.low_soc_charging_state = STATE_OFF
 
@@ -414,9 +415,19 @@ class EVSmartChargingCoordinator:
                     )
                 await self.turn_on_charging()
             if not turn_on_charging and current_value:
-                # Turn off charging
-                self.auto_charging_state = STATE_OFF
-                await self.turn_off_charging()
+                if Utils.manual_charge_continue(
+                    self.manual_mode,
+                    self.switch_ev_connected,
+                    self.ev_soc,
+                    self.ev_target_soc,
+                ):
+                    # Manual charging: keep charging even though the
+                    # schedule does not charge now.
+                    _LOGGER.debug("Manual charging: keeping charger on")
+                else:
+                    # Turn off charging
+                    self.auto_charging_state = STATE_OFF
+                    await self.turn_off_charging()
 
             if (
                 self.scheduler.charging_stop_time is not None
@@ -516,6 +527,25 @@ class EVSmartChargingCoordinator:
     async def turn_off_charging(self):
         """Turn off charging"""
         await self.turn_on_charging(False)
+
+    async def manual_start_charging(self):
+        """Start manual charging (guest mode) from the button.
+
+        The charger is turned on and kept on, regardless of the
+        charging schedule, until charging is stopped manually, the
+        EV is disconnected, or the target SOC is reached.
+        """
+        _LOGGER.debug("manual_start_charging()")
+        self.manual_mode = True
+        self.auto_charging_state = STATE_ON
+        await self.turn_on_charging()
+
+    async def manual_stop_charging(self):
+        """Stop manual charging (guest mode) from the button."""
+        _LOGGER.debug("manual_stop_charging()")
+        self.manual_mode = False
+        self.auto_charging_state = STATE_OFF
+        await self.turn_off_charging()
 
     async def add_sensor(self, sensors: list[EVSmartChargingSensor]):
         """Set up sensor"""
@@ -648,6 +678,8 @@ class EVSmartChargingCoordinator:
                     self.after_ev_connected = True
         else:
             # Make sure the charger is turned off, but only if smart charging is active.
+            # Manual charging is also ended when the EV is disconnected.
+            self.manual_mode = False
             if self.switch_active is True:
                 await self.turn_off_charging()
         await self.update_configuration()

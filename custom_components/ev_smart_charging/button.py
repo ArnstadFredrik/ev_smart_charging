@@ -48,15 +48,15 @@ class EVSmartChargingButtonStart(EVSmartChargingButton):
 
     async def async_press(self) -> None:
         """Press the button."""
-        await self.coordinator.turn_on_charging()
+        await self.coordinator.manual_start_charging()
 
 
 class EVSmartChargingButtonStop(EVSmartChargingButton):
-    """EV Smart Charging start button class."""
+    """EV Smart Charging stop button class."""
 
     _entity_key = ENTITY_KEY_STOP_BUTTON
     _attr_icon = ICON_STOP
 
     async def async_press(self) -> None:
         """Press the button."""
-        await self.coordinator.turn_off_charging()
+        await self.coordinator.manual_stop_charging()

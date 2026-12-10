@@ -90,6 +90,30 @@ class Utils:
         total_minutes = time.hour * 60 + time.minute
         return total_minutes // 15
 
+    @staticmethod
+    def manual_charge_continue(
+        manual_mode: bool,
+        ev_connected: bool | None,
+        ev_soc: float | None,
+        ev_target_soc: float | None,
+    ) -> bool:
+        """Should manually started charging continue?
+
+        Manual charging is kept running until it is stopped manually,
+        the EV is disconnected, or the target SOC is reached.
+        """
+        if not manual_mode:
+            return False
+        if not ev_connected:  # None or False: treat as disconnected.
+            return False
+        if (
+            ev_soc is not None
+            and ev_target_soc is not None
+            and ev_soc >= ev_target_soc
+        ):
+            return False
+        return True
+
 
 def get_parameter(config_entry: ConfigEntry, parameter: str, default_val: Any = None):
     """Get parameter from OptionsFlow or ConfigFlow"""
