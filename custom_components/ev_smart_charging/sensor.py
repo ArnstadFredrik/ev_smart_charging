@@ -8,9 +8,13 @@ from homeassistant.const import STATE_OFF
 
 
 from .const import (
+    CHARGING_MODE_SMART,
     DOMAIN,
     ENTITY_KEY_CHARGING_SENSOR,
+    ENTITY_KEY_MODE_SENSOR,
     ENTITY_KEY_STATUS_SENSOR,
+    ICON,
+    ICON_CHARGING_MODE,
     SENSOR,
 )
 from .entity import EVSmartChargingEntity
@@ -25,6 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_devices):
     sensors = []
     sensors.append(EVSmartChargingSensorCharging(entry))
     sensors.append(EVSmartChargingSensorStatus(entry))
+    sensors.append(EVSmartChargingSensorMode(entry))
     async_add_devices(sensors)
     await coordinator.add_sensor(sensors)
 
@@ -192,7 +197,7 @@ class EVSmartChargingSensorCharging(EVSmartChargingSensor):
 
 
 class EVSmartChargingSensorStatus(EVSmartChargingSensor):
-    """EV Smart Charging sensor class."""
+    """EV Smart Charging status sensor class."""
 
     _entity_key = ENTITY_KEY_STATUS_SENSOR
 
@@ -203,4 +208,25 @@ class EVSmartChargingSensorStatus(EVSmartChargingSensor):
     def set_status(self, new_status):
         """Set new status."""
         self._attr_native_value = new_status
+        self.update_ha_state()
+
+
+class EVSmartChargingSensorMode(EVSmartChargingSensor):
+    """EV Smart Charging charging mode sensor class.
+
+    Shows the current mode: smart_charging or manual_charging
+    (fork: manual charging support).
+    """
+
+    _entity_key = ENTITY_KEY_MODE_SENSOR
+    _attr_icon = ICON_CHARGING_MODE
+
+    def __init__(self, entry):
+        _LOGGER.debug("EVSmartChargingSensorMode.__init__()")
+        super().__init__(entry)
+        self._attr_native_value = CHARGING_MODE_SMART
+
+    def set_state(self, new_state):
+        """Set new mode."""
+        self._attr_native_value = new_state
         self.update_ha_state()

@@ -6,11 +6,12 @@ from homeassistant.const import __version__ as HA_VERSION
 NAME = "EV Smart Charging"
 DOMAIN = "ev_smart_charging"
 DOMAIN_DATA = f"{DOMAIN}_data"
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 ISSUE_URL = "https://github.com/jonasbkarlsson/ev_smart_charging/issues"
 
 # Icons
 ICON = "mdi:flash"
+ICON_CHARGING_MODE = "mdi:ev-station"
 ICON_BATTERY_50 = "mdi:battery-50"
 ICON_CASH = "mdi:cash"
 ICON_CONNECTION = "mdi:connection"
@@ -39,6 +40,7 @@ PLATFORM_GENERIC = "generic"
 # Entity keys
 ENTITY_KEY_CHARGING_SENSOR = "charging"
 ENTITY_KEY_STATUS_SENSOR = "status"
+ENTITY_KEY_MODE_SENSOR = "charging_mode"
 ENTITY_KEY_ACTIVE_SWITCH = "smart_charging_activated"
 ENTITY_KEY_APPLY_LIMIT_SWITCH = "apply_price_limit"
 ENTITY_KEY_CONTINUOUS_SWITCH = "continuous_charging_preferred"
@@ -192,6 +194,10 @@ CHARGING_STATUS_DISCONNECTED = "disconnected"
 CHARGING_STATUS_NOT_ACTIVE = "smart_charging_not_active"
 CHARGING_STATUS_LOW_PRICE_CHARGING = "low_price_charging"
 CHARGING_STATUS_LOW_SOC_CHARGING = "low_soc_charging"
+
+# Charging mode (fork: manual charging support)
+CHARGING_MODE_SMART = "smart_charging"
+CHARGING_MODE_MANUAL = "manual_charging"
 
 # Defaults
 DEFAULT_NAME = DOMAIN

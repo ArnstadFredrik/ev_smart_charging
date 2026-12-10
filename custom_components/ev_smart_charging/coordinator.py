@@ -48,6 +48,8 @@ from homeassistant.util import dt
 from custom_components.ev_smart_charging.helpers.price_adaptor import PriceAdaptor
 
 from .const import (
+    CHARGING_MODE_MANUAL,
+    CHARGING_MODE_SMART,
     CHARGING_STATUS_CHARGING,
     CHARGING_STATUS_DISCONNECTED,
     CHARGING_STATUS_KEEP_ON,
@@ -88,6 +90,7 @@ from .helpers.general import Utils, Validator, get_parameter, get_quarter_index
 from .sensor import (
     EVSmartChargingSensor,
     EVSmartChargingSensorCharging,
+    EVSmartChargingSensorMode,
     EVSmartChargingSensorStatus,
 )
 
@@ -122,6 +125,7 @@ class EVSmartChargingCoordinator:
 
         self.sensor = None
         self.sensor_status = None
+        self.mode_sensor = None
         self.switch_active = None
         self.switch_apply_limit = None
         self.switch_apply_limit_entity_id = None
@@ -528,6 +532,11 @@ class EVSmartChargingCoordinator:
         """Turn off charging"""
         await self.turn_on_charging(False)
 
+    def _set_mode(self, mode: str) -> None:
+        """Update the charging mode sensor (no-op until it is registered)."""
+        if self.mode_sensor is not None:
+            self.mode_sensor.set_state(mode)
+
     async def manual_start_charging(self):
         """Start manual charging (guest mode) from the button.
 
@@ -538,6 +547,7 @@ class EVSmartChargingCoordinator:
         _LOGGER.debug("manual_start_charging()")
         self.manual_mode = True
         self.auto_charging_state = STATE_ON
+        self._set_mode(CHARGING_MODE_MANUAL)
         await self.turn_on_charging()
 
     async def manual_stop_charging(self):
@@ -545,6 +555,7 @@ class EVSmartChargingCoordinator:
         _LOGGER.debug("manual_stop_charging()")
         self.manual_mode = False
         self.auto_charging_state = STATE_OFF
+        self._set_mode(CHARGING_MODE_SMART)
         await self.turn_off_charging()
 
     async def add_sensor(self, sensors: list[EVSmartChargingSensor]):
@@ -554,6 +565,8 @@ class EVSmartChargingCoordinator:
                 self.sensor = sensor
             if isinstance(sensor, EVSmartChargingSensorStatus):
                 self.sensor_status = sensor
+            if isinstance(sensor, EVSmartChargingSensorMode):
+                self.mode_sensor = sensor
 
         self.price_entity_id = get_parameter(self.config_entry, CONF_PRICE_SENSOR)
         price_state = self.hass.states.get(self.price_entity_id)
@@ -680,6 +693,7 @@ class EVSmartChargingCoordinator:
             # Make sure the charger is turned off, but only if smart charging is active.
             # Manual charging is also ended when the EV is disconnected.
             self.manual_mode = False
+            self._set_mode(CHARGING_MODE_SMART)
             if self.switch_active is True:
                 await self.turn_off_charging()
         await self.update_configuration()
